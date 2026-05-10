@@ -17,4 +17,6 @@ export * from "./healthStatus";
 export * from "./platformCaptions";
 export * from "./regenerateCaptionsInput";
 export * from "./researchItem";
+export * from "./upsertProfileInput";
+export * from "./userProfile";
 export * from "./videoScript";

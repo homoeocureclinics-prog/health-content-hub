@@ -217,6 +217,56 @@ export const RegenerateImageResponse = zod.object({
 });
 
 /**
+ * @summary Get the current user's profile
+ */
+export const getProfileResponseAgeMax = 120;
+
+export const GetProfileResponse = zod.object({
+  id: zod.number(),
+  clerkUserId: zod.string(),
+  organisationName: zod.string(),
+  fullName: zod.string(),
+  age: zod.number().min(1).max(getProfileResponseAgeMax),
+  location: zod.string(),
+  mobileNumber: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Create or update the current user's profile
+ */
+export const upsertProfileBodyOrganisationNameMin = 2;
+
+export const upsertProfileBodyFullNameMin = 2;
+
+export const upsertProfileBodyAgeMax = 120;
+
+export const upsertProfileBodyLocationMin = 2;
+
+export const upsertProfileBodyMobileNumberMin = 7;
+
+export const UpsertProfileBody = zod.object({
+  organisationName: zod.string().min(upsertProfileBodyOrganisationNameMin),
+  fullName: zod.string().min(upsertProfileBodyFullNameMin),
+  age: zod.number().min(1).max(upsertProfileBodyAgeMax),
+  location: zod.string().min(upsertProfileBodyLocationMin),
+  mobileNumber: zod.string().min(upsertProfileBodyMobileNumberMin),
+});
+
+export const upsertProfileResponseAgeMax = 120;
+
+export const UpsertProfileResponse = zod.object({
+  id: zod.number(),
+  clerkUserId: zod.string(),
+  organisationName: zod.string(),
+  fullName: zod.string(),
+  age: zod.number().min(1).max(upsertProfileResponseAgeMax),
+  location: zod.string(),
+  mobileNumber: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
  * @summary Get content generation statistics
  */
 export const GetContentStatsResponse = zod.object({

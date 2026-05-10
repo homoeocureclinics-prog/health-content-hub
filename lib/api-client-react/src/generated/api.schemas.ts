@@ -13,6 +13,37 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface UserProfile {
+  id: number;
+  clerkUserId: string;
+  organisationName: string;
+  fullName: string;
+  /**
+   * @minimum 1
+   * @maximum 120
+   */
+  age: number;
+  location: string;
+  mobileNumber: string;
+  createdAt: string;
+}
+
+export interface UpsertProfileInput {
+  /** @minLength 2 */
+  organisationName: string;
+  /** @minLength 2 */
+  fullName: string;
+  /**
+   * @minimum 1
+   * @maximum 120
+   */
+  age: number;
+  /** @minLength 2 */
+  location: string;
+  /** @minLength 7 */
+  mobileNumber: string;
+}
+
 /**
  * Social media platform to regenerate caption for
  */
