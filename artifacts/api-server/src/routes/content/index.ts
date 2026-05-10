@@ -1,15 +1,18 @@
 import { Router, type IRouter } from "express";
-import { eq, sql, gte, avg } from "drizzle-orm";
+import { eq, sql, gte } from "drizzle-orm";
 import { db, contentBundlesTable } from "@workspace/db";
 import {
   GenerateContentBody,
   GetContentBundleParams,
   DeleteContentBundleParams,
   RegenerateImageParams,
+  RegenerateCaptionsParams,
+  RegenerateCaptionsBody,
   GetContentBundleResponse,
   ListContentHistoryResponse,
   GenerateContentResponse,
   RegenerateImageResponse,
+  RegenerateCaptionsResponse,
   GetContentStatsResponse,
 } from "@workspace/api-zod";
 import { generateContentBundle, buildBufferJson } from "./generate";
@@ -137,6 +140,94 @@ router.delete("/content/:id", async (req, res): Promise<void> => {
   }
 
   res.sendStatus(204);
+});
+
+// POST /content/:id/regenerate-captions
+router.post("/content/:id/regenerate-captions", async (req, res): Promise<void> => {
+  const params = RegenerateCaptionsParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const body = RegenerateCaptionsBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const [bundle] = await db
+    .select()
+    .from(contentBundlesTable)
+    .where(eq(contentBundlesTable.id, params.data.id));
+
+  if (!bundle) {
+    res.status(404).json({ error: "Content bundle not found" });
+    return;
+  }
+
+  const { platform, tone } = body.data;
+  req.log.info({ id: params.data.id, platform, tone }, "Regenerating captions");
+
+  const toneDescriptions: Record<string, string> = {
+    professional: "authoritative, evidence-based, clinical and polished — suitable for healthcare professionals and educated patients",
+    casual: "friendly, conversational, warm and relatable — like a knowledgeable friend giving advice",
+    urgent: "action-oriented, time-sensitive, compelling — creates a sense of importance and motivates immediate action",
+  };
+
+  const platformGuidelines: Record<string, string> = {
+    instagram: "Instagram caption (150-220 characters, engagement hook, visual-first)",
+    linkedin: "LinkedIn caption (200-300 characters, authority positioning, professional network)",
+    facebook: "Facebook caption (180-250 characters, community angle, conversational)",
+  };
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 500,
+      messages: [
+        {
+          role: "system",
+          content: `You are an expert medical social media content writer. Rewrite a single platform caption with a specific tone. Return ONLY the caption text — no quotes, no labels, no extra commentary.`,
+        },
+        {
+          role: "user",
+          content: `Topic: "${bundle.topic}"
+Clinic: "${bundle.clinicName ?? "our clinic"}"
+Platform: ${platformGuidelines[platform]}
+Tone: ${toneDescriptions[tone]}
+Current caption: "${(bundle.captions as Record<string, string>)[platform]}"
+
+Rewrite this caption for the ${platform} platform with a ${tone} tone. Keep it medically accurate. Return only the caption text.`,
+        },
+      ],
+    });
+
+    const currentCaptions = bundle.captions as { instagram: string; linkedin: string; facebook: string };
+    const newCaption = response.choices[0]?.message?.content?.trim() ?? currentCaptions[platform];
+
+    const updatedCaptions: { instagram: string; linkedin: string; facebook: string } = {
+      ...currentCaptions,
+      [platform]: newCaption,
+    };
+
+    const newBufferJson = buildBufferJson(
+      bundle.topic,
+      updatedCaptions,
+      bundle.hashtags as string[]
+    );
+
+    const [updated] = await db
+      .update(contentBundlesTable)
+      .set({ captions: updatedCaptions, bufferJson: newBufferJson })
+      .where(eq(contentBundlesTable.id, params.data.id))
+      .returning();
+
+    res.json(RegenerateCaptionsResponse.parse(updated));
+  } catch (err) {
+    req.log.error({ err }, "Failed to regenerate captions");
+    res.status(500).json({ error: "Failed to regenerate captions. Please try again." });
+  }
 });
 
 // POST /content/:id/regenerate-image

@@ -128,6 +128,55 @@ export const DeleteContentBundleParams = zod.object({
 });
 
 /**
+ * @summary Regenerate captions for a specific platform with a chosen tone
+ */
+export const RegenerateCaptionsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const RegenerateCaptionsBody = zod.object({
+  platform: zod
+    .enum(["instagram", "linkedin", "facebook"])
+    .describe("Social media platform to regenerate caption for"),
+  tone: zod
+    .enum(["professional", "casual", "urgent"])
+    .describe("Tone for the regenerated caption"),
+});
+
+export const RegenerateCaptionsResponse = zod.object({
+  id: zod.number(),
+  topic: zod.string(),
+  clinicName: zod.string().nullish(),
+  seoTitle: zod.string(),
+  hashtags: zod.array(zod.string()),
+  videoScript: zod.object({
+    hook: zod.string().describe("3-second attention-grabbing hook"),
+    body: zod.string().describe("Educational body content"),
+    cta: zod.string().describe("Clear call-to-action for the clinic"),
+  }),
+  captions: zod.object({
+    instagram: zod.string(),
+    linkedin: zod.string(),
+    facebook: zod.string(),
+  }),
+  researchItems: zod.array(
+    zod.object({
+      title: zod.string(),
+      snippet: zod.string(),
+      url: zod.string(),
+    }),
+  ),
+  imageUrl: zod
+    .string()
+    .nullable()
+    .describe("Base64 data URL or URL of AI-generated image"),
+  bufferJson: zod
+    .string()
+    .describe("JSON string formatted for Buffer social media scheduler"),
+  createdAt: zod.coerce.date(),
+});
+
+/**
  * @summary Regenerate the AI image for a content bundle
  */
 export const RegenerateImageParams = zod.object({

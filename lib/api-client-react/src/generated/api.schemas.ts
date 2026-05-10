@@ -13,6 +13,34 @@ export interface ErrorResponse {
   error: string;
 }
 
+/**
+ * Social media platform to regenerate caption for
+ */
+export type CaptionPlatform =
+  (typeof CaptionPlatform)[keyof typeof CaptionPlatform];
+
+export const CaptionPlatform = {
+  instagram: "instagram",
+  linkedin: "linkedin",
+  facebook: "facebook",
+} as const;
+
+/**
+ * Tone for the regenerated caption
+ */
+export type CaptionTone = (typeof CaptionTone)[keyof typeof CaptionTone];
+
+export const CaptionTone = {
+  professional: "professional",
+  casual: "casual",
+  urgent: "urgent",
+} as const;
+
+export interface RegenerateCaptionsInput {
+  platform: CaptionPlatform;
+  tone: CaptionTone;
+}
+
 export interface ContentGenerateInput {
   /**
    * The seed topic for content generation

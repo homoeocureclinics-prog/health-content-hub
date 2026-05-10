@@ -23,6 +23,7 @@ import type {
   ContentStats,
   ErrorResponse,
   HealthStatus,
+  RegenerateCaptionsInput,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -441,6 +442,93 @@ export const useDeleteContentBundle = <
   TContext
 > => {
   return useMutation(getDeleteContentBundleMutationOptions(options));
+};
+
+/**
+ * @summary Regenerate captions for a specific platform with a chosen tone
+ */
+export const getRegenerateCaptionsUrl = (id: number) => {
+  return `/api/content/${id}/regenerate-captions`;
+};
+
+export const regenerateCaptions = async (
+  id: number,
+  regenerateCaptionsInput: RegenerateCaptionsInput,
+  options?: RequestInit,
+): Promise<ContentBundle> => {
+  return customFetch<ContentBundle>(getRegenerateCaptionsUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(regenerateCaptionsInput),
+  });
+};
+
+export const getRegenerateCaptionsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof regenerateCaptions>>,
+    TError,
+    { id: number; data: BodyType<RegenerateCaptionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof regenerateCaptions>>,
+  TError,
+  { id: number; data: BodyType<RegenerateCaptionsInput> },
+  TContext
+> => {
+  const mutationKey = ["regenerateCaptions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof regenerateCaptions>>,
+    { id: number; data: BodyType<RegenerateCaptionsInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return regenerateCaptions(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegenerateCaptionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof regenerateCaptions>>
+>;
+export type RegenerateCaptionsMutationBody = BodyType<RegenerateCaptionsInput>;
+export type RegenerateCaptionsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Regenerate captions for a specific platform with a chosen tone
+ */
+export const useRegenerateCaptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof regenerateCaptions>>,
+    TError,
+    { id: number; data: BodyType<RegenerateCaptionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof regenerateCaptions>>,
+  TError,
+  { id: number; data: BodyType<RegenerateCaptionsInput> },
+  TContext
+> => {
+  return useMutation(getRegenerateCaptionsMutationOptions(options));
 };
 
 /**

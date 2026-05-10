@@ -2,15 +2,16 @@ import React from "react";
 import { useRoute } from "wouter";
 import { format } from "date-fns";
 import { 
-  Copy, Download, ExternalLink, RefreshCw, Trash2, Calendar, Hash, Image as ImageIcon, CheckCircle2 
+  Copy, Download, ExternalLink, RefreshCw, Trash2, Calendar, Hash, Image as ImageIcon, CheckCircle2, Wand2
 } from "lucide-react";
-import { useGetContentBundle, useDeleteContentBundle, useRegenerateImage, getGetContentBundleQueryKey, getListContentHistoryQueryKey, getGetContentStatsQueryKey } from "@workspace/api-client-react";
+import { useGetContentBundle, useDeleteContentBundle, useRegenerateImage, useRegenerateCaptions, getGetContentBundleQueryKey, getListContentHistoryQueryKey, getGetContentStatsQueryKey } from "@workspace/api-client-react";
+import type { CaptionPlatform, CaptionTone } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -26,6 +27,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
 
+const TONES: { value: CaptionTone; label: string; description: string }[] = [
+  { value: "professional", label: "Professional", description: "Clinical, authoritative, evidence-based" },
+  { value: "casual", label: "Casual", description: "Friendly, warm, conversational" },
+  { value: "urgent", label: "Urgent", description: "Action-oriented, compelling, time-sensitive" },
+];
+
+const PLATFORMS: CaptionPlatform[] = ["instagram", "linkedin", "facebook"];
+
 export default function BundleDetail() {
   const [, params] = useRoute("/bundle/:id");
   const [, setLocation] = useLocation();
@@ -39,8 +48,15 @@ export default function BundleDetail() {
 
   const deleteMutation = useDeleteContentBundle();
   const regenerateImageMutation = useRegenerateImage();
+  const regenerateCaptionsMutation = useRegenerateCaptions();
 
   const [copiedCaption, setCopiedCaption] = React.useState<string | null>(null);
+  const [selectedTone, setSelectedTone] = React.useState<Record<CaptionPlatform, CaptionTone>>({
+    instagram: "professional",
+    linkedin: "professional",
+    facebook: "professional",
+  });
+  const [activePlatform, setActivePlatform] = React.useState<CaptionPlatform>("instagram");
 
   if (error) {
     return (
@@ -82,7 +98,7 @@ export default function BundleDetail() {
         setLocation("/history");
       },
       onError: (err) => {
-        toast({ title: "Failed to delete", description: err.error, variant: "destructive" });
+        toast({ title: "Failed to delete", description: err.message, variant: "destructive" });
       }
     });
   };
@@ -94,14 +110,30 @@ export default function BundleDetail() {
         queryClient.setQueryData(getGetContentBundleQueryKey(id), data);
       },
       onError: (err) => {
-        toast({ title: "Failed to regenerate", description: err.error, variant: "destructive" });
+        toast({ title: "Failed to regenerate", description: err.message, variant: "destructive" });
       }
     });
   };
 
-  const copyToClipboard = (text: string, id: string) => {
+  const handleRegenerateCaptions = (platform: CaptionPlatform) => {
+    const tone = selectedTone[platform];
+    regenerateCaptionsMutation.mutate(
+      { id, data: { platform, tone } },
+      {
+        onSuccess: (data) => {
+          toast({ title: `${platform.charAt(0).toUpperCase() + platform.slice(1)} caption updated.` });
+          queryClient.setQueryData(getGetContentBundleQueryKey(id), data);
+        },
+        onError: (err) => {
+          toast({ title: "Failed to regenerate caption", description: err.message, variant: "destructive" });
+        },
+      }
+    );
+  };
+
+  const copyToClipboard = (text: string, copyId: string) => {
     navigator.clipboard.writeText(text);
-    setCopiedCaption(id);
+    setCopiedCaption(copyId);
     setTimeout(() => setCopiedCaption(null), 2000);
     toast({ title: "Copied to clipboard" });
   };
@@ -117,6 +149,8 @@ export default function BundleDetail() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
+
+  const isRegeneratingCaption = regenerateCaptionsMutation.isPending;
 
   return (
     <div className="container max-w-7xl mx-auto px-4 py-8 pb-24">
@@ -206,8 +240,13 @@ export default function BundleDetail() {
           <Card className="border-border/60 shadow-sm">
             <CardHeader className="bg-muted/30 border-b border-border pb-4 pt-6">
               <CardTitle className="text-lg">Platform Captions</CardTitle>
+              <CardDescription>Select a tone and regenerate any caption independently</CardDescription>
             </CardHeader>
-            <Tabs defaultValue="instagram" className="w-full">
+            <Tabs
+              value={activePlatform}
+              onValueChange={(v) => setActivePlatform(v as CaptionPlatform)}
+              className="w-full"
+            >
               <div className="px-6 pt-4">
                 <TabsList className="grid w-full grid-cols-3 h-10">
                   <TabsTrigger value="instagram">Instagram</TabsTrigger>
@@ -216,20 +255,66 @@ export default function BundleDetail() {
                 </TabsList>
               </div>
               
-              {(["instagram", "linkedin", "facebook"] as const).map((platform) => (
-                <TabsContent key={platform} value={platform} className="p-6 m-0 border-none">
-                  <div className="bg-muted/20 rounded-lg p-5 border border-border/50 font-mono text-sm leading-relaxed whitespace-pre-wrap relative group">
-                    {bundle.captions[platform]}
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => copyToClipboard(bundle.captions[platform], platform)}
-                    >
-                      {copiedCaption === platform ? <CheckCircle2 className="w-4 h-4 text-success mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-                      Copy
-                    </Button>
+              {PLATFORMS.map((platform) => (
+                <TabsContent key={platform} value={platform} className="p-6 m-0 border-none space-y-4">
+                  {/* Tone Selector */}
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Caption Tone</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {TONES.map((tone) => {
+                        const isActive = selectedTone[platform] === tone.value;
+                        return (
+                          <button
+                            key={tone.value}
+                            onClick={() => setSelectedTone((prev) => ({ ...prev, [platform]: tone.value }))}
+                            className={[
+                              "rounded-lg border px-3 py-2.5 text-left transition-all",
+                              isActive
+                                ? "border-primary bg-primary/8 ring-1 ring-primary"
+                                : "border-border/60 bg-card hover:bg-muted/40 hover:border-border",
+                            ].join(" ")}
+                          >
+                            <p className={`text-sm font-semibold ${isActive ? "text-primary" : "text-foreground"}`}>{tone.label}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{tone.description}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
+                  {/* Caption Text */}
+                  <div className="bg-muted/20 rounded-lg p-5 border border-border/50 font-mono text-sm leading-relaxed whitespace-pre-wrap relative group min-h-[90px]">
+                    {isRegeneratingCaption ? (
+                      <div className="flex items-center gap-2 text-muted-foreground py-2">
+                        <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                        <span className="text-sm">Rewriting caption...</span>
+                      </div>
+                    ) : (
+                      <>
+                        {bundle.captions[platform]}
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => copyToClipboard(bundle.captions[platform], platform)}
+                        >
+                          {copiedCaption === platform ? <CheckCircle2 className="w-4 h-4 text-success mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                          Copy
+                        </Button>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Regenerate Button */}
+                  <Button
+                    onClick={() => handleRegenerateCaptions(platform)}
+                    disabled={isRegeneratingCaption}
+                    className="w-full gap-2"
+                    variant="outline"
+                  >
+                    <Wand2 className="w-4 h-4" />
+                    Regenerate as {TONES.find((t) => t.value === selectedTone[platform])?.label}
+                  </Button>
                 </TabsContent>
               ))}
             </Tabs>

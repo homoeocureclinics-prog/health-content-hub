@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./captionPlatform";
+export * from "./captionTone";
 export * from "./contentBundle";
 export * from "./contentBundleSummary";
 export * from "./contentGenerateInput";
@@ -13,5 +15,6 @@ export * from "./contentStats";
 export * from "./errorResponse";
 export * from "./healthStatus";
 export * from "./platformCaptions";
+export * from "./regenerateCaptionsInput";
 export * from "./researchItem";
 export * from "./videoScript";

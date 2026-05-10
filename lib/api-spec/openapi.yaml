@@ -118,6 +118,43 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /content/{id}/regenerate-captions:
+    post:
+      operationId: regenerateCaptions
+      tags: [content]
+      summary: Regenerate captions for a specific platform with a chosen tone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegenerateCaptionsInput"
+      responses:
+        "200":
+          description: Updated content bundle with new captions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBundle"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /content/{id}/regenerate-image:
     post:
       operationId: regenerateImage
@@ -173,6 +210,27 @@ components:
           type: string
       required:
         - error
+
+    CaptionPlatform:
+      type: string
+      enum: [instagram, linkedin, facebook]
+      description: Social media platform to regenerate caption for
+
+    CaptionTone:
+      type: string
+      enum: [professional, casual, urgent]
+      description: Tone for the regenerated caption
+
+    RegenerateCaptionsInput:
+      type: object
+      required:
+        - platform
+        - tone
+      properties:
+        platform:
+          $ref: "#/components/schemas/CaptionPlatform"
+        tone:
+          $ref: "#/components/schemas/CaptionTone"
 
     ContentGenerateInput:
       type: object

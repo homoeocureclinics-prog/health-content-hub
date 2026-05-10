@@ -54,7 +54,7 @@ export default function Home() {
       onError: (error) => {
         toast({
           title: "Generation failed",
-          description: error.error || "An unexpected error occurred.",
+          description: error.message || "An unexpected error occurred.",
           variant: "destructive",
         });
       }
