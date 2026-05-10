@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Medical Social Media Content Factory API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: content
+    description: Content generation operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,136 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /content/generate:
+    post:
+      operationId: generateContent
+      tags: [content]
+      summary: Generate full content bundle from a topic
+      description: Performs web research and generates a complete social media content bundle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentGenerateInput"
+      responses:
+        "200":
+          description: Generated content bundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBundle"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /content/history:
+    get:
+      operationId: listContentHistory
+      tags: [content]
+      summary: List previously generated content bundles
+      responses:
+        "200":
+          description: List of content bundles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContentBundleSummary"
+
+  /content/{id}:
+    get:
+      operationId: getContentBundle
+      tags: [content]
+      summary: Get a specific content bundle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Content bundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBundle"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteContentBundle
+      tags: [content]
+      summary: Delete a content bundle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted successfully
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /content/{id}/regenerate-image:
+    post:
+      operationId: regenerateImage
+      tags: [content]
+      summary: Regenerate the AI image for a content bundle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated content bundle with new image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBundle"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /content/stats:
+    get:
+      operationId: getContentStats
+      tags: [content]
+      summary: Get content generation statistics
+      responses:
+        "200":
+          description: Statistics about generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +166,151 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ContentGenerateInput:
+      type: object
+      required:
+        - topic
+      properties:
+        topic:
+          type: string
+          minLength: 3
+          description: The seed topic for content generation
+        clinicName:
+          type: ["string", "null"]
+          description: Optional clinic name for the CTA
+
+    VideoScript:
+      type: object
+      required:
+        - hook
+        - body
+        - cta
+      properties:
+        hook:
+          type: string
+          description: 3-second attention-grabbing hook
+        body:
+          type: string
+          description: Educational body content
+        cta:
+          type: string
+          description: Clear call-to-action for the clinic
+
+    PlatformCaptions:
+      type: object
+      required:
+        - instagram
+        - linkedin
+        - facebook
+      properties:
+        instagram:
+          type: string
+        linkedin:
+          type: string
+        facebook:
+          type: string
+
+    ResearchItem:
+      type: object
+      required:
+        - title
+        - snippet
+        - url
+      properties:
+        title:
+          type: string
+        snippet:
+          type: string
+        url:
+          type: string
+
+    ContentBundle:
+      type: object
+      required:
+        - id
+        - topic
+        - seoTitle
+        - hashtags
+        - videoScript
+        - captions
+        - researchItems
+        - imageUrl
+        - bufferJson
+        - createdAt
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        clinicName:
+          type: ["string", "null"]
+        seoTitle:
+          type: string
+        hashtags:
+          type: array
+          items:
+            type: string
+        videoScript:
+          $ref: "#/components/schemas/VideoScript"
+        captions:
+          $ref: "#/components/schemas/PlatformCaptions"
+        researchItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResearchItem"
+        imageUrl:
+          type: ["string", "null"]
+          description: Base64 data URL or URL of AI-generated image
+        bufferJson:
+          type: string
+          description: JSON string formatted for Buffer social media scheduler
+        createdAt:
+          type: string
+          format: date-time
+
+    ContentBundleSummary:
+      type: object
+      required:
+        - id
+        - topic
+        - seoTitle
+        - createdAt
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        clinicName:
+          type: ["string", "null"]
+        seoTitle:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ContentStats:
+      type: object
+      required:
+        - totalBundles
+        - topicsThisWeek
+        - avgHashtags
+        - totalPlatforms
+      properties:
+        totalBundles:
+          type: integer
+        topicsThisWeek:
+          type: integer
+        avgHashtags:
+          type: number
+        totalPlatforms:
+          type: integer
