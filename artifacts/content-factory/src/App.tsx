@@ -10,6 +10,9 @@ import Home from "@/pages/Home";
 import History from "@/pages/History";
 import BundleDetail from "@/pages/BundleDetail";
 import ProfileSetup from "@/pages/ProfileSetup";
+import Events from "@/pages/Events";
+import CalendarPage from "@/pages/CalendarPage";
+import Notifications from "@/pages/Notifications";
 import NotFound from "@/pages/not-found";
 import { getProfile } from "@workspace/api-client-react";
 
@@ -171,6 +174,9 @@ function AppRoutes() {
       <Shell>
         <Switch>
           <Route path="/" component={Home} />
+          <Route path="/events" component={Events} />
+          <Route path="/calendar" component={CalendarPage} />
+          <Route path="/notifications" component={Notifications} />
           <Route path="/history" component={History} />
           <Route path="/bundle/:id" component={BundleDetail} />
           <Route component={NotFound} />
