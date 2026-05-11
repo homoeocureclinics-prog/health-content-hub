@@ -1,5 +1,9 @@
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { ai } from "@workspace/integrations-gemini-ai";
+import { openrouter } from "@workspace/integrations-openrouter-ai";
 import { logger } from "../../lib/logger";
+
+export type AiEngine = "openai" | "gemini" | "perplexity";
 
 export interface ResearchItem {
   title: string;
@@ -28,10 +32,40 @@ export interface GeneratedBundle {
   imagePrompt: string;
 }
 
+const SYSTEM_PROMPT = `You are an expert medical social media content strategist. Create high-quality, evidence-based social media content for a medical clinic.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "seoTitle": "high-intent SEO title with target keyword",
+  "hashtags": ["tag1", "tag2", ... up to 10 tags without # symbol],
+  "videoScript": {
+    "hook": "3-second attention-grabbing opening hook",
+    "body": "educational body content (3-4 sentences with a key fact or statistic)",
+    "cta": "clear call-to-action for the clinic"
+  },
+  "captions": {
+    "instagram": "SEO-optimized Instagram caption with engagement hook (150-220 chars)",
+    "linkedin": "professional LinkedIn caption with authority positioning (200-300 chars)",
+    "facebook": "conversational Facebook caption with community angle (180-250 chars)"
+  },
+  "imagePrompt": "detailed prompt for generating a medical illustration image"
+}`;
+
+function buildUserPrompt(topic: string, clinic: string): string {
+  return `Medical topic: "${topic}"
+Clinic name: "${clinic}"
+
+Generate a complete social media content bundle. Make it:
+- Medically accurate and evidence-based
+- Engaging and shareable for a healthcare audience
+- Professional yet approachable in tone
+- Include specific facts, statistics, or tips
+- The CTA should direct patients to book an appointment at ${clinic}
+- Image prompt should describe a clean, professional medical illustration`;
+}
+
 async function searchMedicalNews(topic: string): Promise<ResearchItem[]> {
   try {
-    // Use OpenAI to generate realistic research items based on the topic
-    // In a production app with Google Search API, this would call the actual API
     const response = await openai.chat.completions.create({
       model: "gpt-5.4",
       max_completion_tokens: 1500,
@@ -47,7 +81,6 @@ async function searchMedicalNews(topic: string): Promise<ResearchItem[]> {
         },
       ],
     });
-
     const content = response.choices[0]?.message?.content ?? "[]";
     const jsonMatch = content.match(/\[[\s\S]*\]/);
     if (!jsonMatch) return [];
@@ -56,6 +89,50 @@ async function searchMedicalNews(topic: string): Promise<ResearchItem[]> {
     logger.warn({ err }, "Failed to fetch research items");
     return [];
   }
+}
+
+async function generateWithOpenAI(topic: string, clinic: string): Promise<GeneratedBundle> {
+  const response = await openai.chat.completions.create({
+    model: "gpt-5.4",
+    max_completion_tokens: 4000,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: buildUserPrompt(topic, clinic) },
+    ],
+  });
+  const raw = response.choices[0]?.message?.content ?? "{}";
+  const match = raw.match(/\{[\s\S]*\}/);
+  return JSON.parse(match?.[0] ?? "{}") as GeneratedBundle;
+}
+
+async function generateWithGemini(topic: string, clinic: string): Promise<GeneratedBundle> {
+  const response = await ai.models.generateContent({
+    model: "gemini-3-flash-preview",
+    contents: [
+      {
+        role: "user",
+        parts: [{ text: `${SYSTEM_PROMPT}\n\n${buildUserPrompt(topic, clinic)}` }],
+      },
+    ],
+    config: { maxOutputTokens: 8192 },
+  });
+  const raw = response.text ?? "{}";
+  const match = raw.match(/\{[\s\S]*\}/);
+  return JSON.parse(match?.[0] ?? "{}") as GeneratedBundle;
+}
+
+async function generateWithPerplexity(topic: string, clinic: string): Promise<GeneratedBundle> {
+  const response = await openrouter.chat.completions.create({
+    model: "perplexity/sonar-pro",
+    max_tokens: 4000,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: buildUserPrompt(topic, clinic) },
+    ],
+  });
+  const raw = response.choices[0]?.message?.content ?? "{}";
+  const match = raw.match(/\{[\s\S]*\}/);
+  return JSON.parse(match?.[0] ?? "{}") as GeneratedBundle;
 }
 
 async function generateImageBuffer(prompt: string): Promise<string | null> {
@@ -76,60 +153,21 @@ async function generateImageBuffer(prompt: string): Promise<string | null> {
 
 export async function generateContentBundle(
   topic: string,
-  clinicName?: string | null
+  clinicName?: string | null,
+  engine: AiEngine = "openai"
 ): Promise<GeneratedBundle & { imageUrl: string | null }> {
   const clinic = clinicName ?? "our clinic";
 
   // Run research and content generation in parallel
-  const [researchItems, contentResponse] = await Promise.all([
+  const [researchItems, parsed] = await Promise.all([
     searchMedicalNews(topic),
-    openai.chat.completions.create({
-      model: "gpt-5.4",
-      max_completion_tokens: 4000,
-      messages: [
-        {
-          role: "system",
-          content: `You are an expert medical social media content strategist. Create high-quality, evidence-based social media content for a medical clinic. 
-          
-          Return ONLY valid JSON with this exact structure:
-          {
-            "seoTitle": "high-intent SEO title with target keyword",
-            "hashtags": ["tag1", "tag2", ... up to 10 tags without # symbol],
-            "videoScript": {
-              "hook": "3-second attention-grabbing opening hook",
-              "body": "educational body content (3-4 sentences with a key fact or statistic)",
-              "cta": "clear call-to-action for the clinic"
-            },
-            "captions": {
-              "instagram": "SEO-optimized Instagram caption with engagement hook (150-220 chars)",
-              "linkedin": "professional LinkedIn caption with authority positioning (200-300 chars)",
-              "facebook": "conversational Facebook caption with community angle (180-250 chars)"
-            },
-            "imagePrompt": "detailed prompt for generating a medical illustration image"
-          }`,
-        },
-        {
-          role: "user",
-          content: `Medical topic: "${topic}"
-Clinic name: "${clinic}"
-
-Generate a complete social media content bundle. Make it:
-- Medically accurate and evidence-based
-- Engaging and shareable for a healthcare audience
-- Professional yet approachable in tone
-- Include specific facts, statistics, or tips
-- The CTA should direct patients to book an appointment at ${clinic}
-- Image prompt should describe a clean, professional medical illustration`,
-        },
-      ],
-    }),
+    engine === "gemini"
+      ? generateWithGemini(topic, clinic)
+      : engine === "perplexity"
+        ? generateWithPerplexity(topic, clinic)
+        : generateWithOpenAI(topic, clinic),
   ]);
 
-  const rawContent = contentResponse.choices[0]?.message?.content ?? "{}";
-  const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
-  const parsed = JSON.parse(jsonMatch?.[0] ?? "{}") as GeneratedBundle;
-
-  // Generate image in parallel with bundle validation
   const imageUrl = await generateImageBuffer(
     parsed.imagePrompt ??
       `Professional medical illustration about ${topic}, clean clinical style, blue and white tones, modern healthcare aesthetic`
@@ -152,26 +190,17 @@ export function buildBufferJson(
   hashtags: string[]
 ): string {
   const hashtagStr = hashtags.map((h) => `#${h}`).join(" ");
-  const bufferPayload = {
-    updates: [
-      {
-        profile_service: "instagram",
-        text: `${captions.instagram}\n\n${hashtagStr}`,
-        scheduled_at: null,
-      },
-      {
-        profile_service: "linkedin",
-        text: `${captions.linkedin}\n\n${hashtagStr}`,
-        scheduled_at: null,
-      },
-      {
-        profile_service: "facebook",
-        text: `${captions.facebook}\n\n${hashtagStr}`,
-        scheduled_at: null,
-      },
-    ],
-    topic,
-    generated_at: new Date().toISOString(),
-  };
-  return JSON.stringify(bufferPayload, null, 2);
+  return JSON.stringify(
+    {
+      updates: [
+        { profile_service: "instagram", text: `${captions.instagram}\n\n${hashtagStr}`, scheduled_at: null },
+        { profile_service: "linkedin", text: `${captions.linkedin}\n\n${hashtagStr}`, scheduled_at: null },
+        { profile_service: "facebook", text: `${captions.facebook}\n\n${hashtagStr}`, scheduled_at: null },
+      ],
+      topic,
+      generated_at: new Date().toISOString(),
+    },
+    null,
+    2
+  );
 }

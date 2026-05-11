@@ -72,6 +72,18 @@ export interface RegenerateCaptionsInput {
   tone: CaptionTone;
 }
 
+/**
+ * AI engine to use for content generation
+ */
+export type ContentGenerateInputAiEngine =
+  (typeof ContentGenerateInputAiEngine)[keyof typeof ContentGenerateInputAiEngine];
+
+export const ContentGenerateInputAiEngine = {
+  openai: "openai",
+  gemini: "gemini",
+  perplexity: "perplexity",
+} as const;
+
 export interface ContentGenerateInput {
   /**
    * The seed topic for content generation
@@ -83,6 +95,8 @@ export interface ContentGenerateInput {
    * @nullable
    */
   clinicName?: string | null;
+  /** AI engine to use for content generation */
+  aiEngine?: ContentGenerateInputAiEngine;
 }
 
 export interface VideoScript {

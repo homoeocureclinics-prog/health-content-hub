@@ -29,12 +29,12 @@ router.post("/content/generate", async (req, res): Promise<void> => {
     return;
   }
 
-  const { topic, clinicName } = parsed.data;
+  const { topic, clinicName, aiEngine } = parsed.data;
 
-  req.log.info({ topic, clinicName }, "Generating content bundle");
+  req.log.info({ topic, clinicName, aiEngine }, "Generating content bundle");
 
   try {
-    const bundle = await generateContentBundle(topic, clinicName);
+    const bundle = await generateContentBundle(topic, clinicName, aiEngine ?? "openai");
     const bufferJson = buildBufferJson(topic, bundle.captions, bundle.hashtags);
 
     const [record] = await db

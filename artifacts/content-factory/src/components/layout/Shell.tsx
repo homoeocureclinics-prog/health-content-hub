@@ -1,10 +1,9 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { useGetContentStats, getGetContentStatsQueryKey } from "@workspace/api-client-react";
 import { useUser, useClerk } from "@clerk/react";
 import {
   Activity, LayoutDashboard, CalendarDays, Bell, Calendar,
-  Menu, LogOut, ChevronDown, User, FileText, Clock, Share2
+  Menu, LogOut, ChevronDown, User
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -89,7 +88,6 @@ function UserMenu() {
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { data: stats } = useGetContentStats({ query: { queryKey: getGetContentStatsQueryKey() } });
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
@@ -104,22 +102,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <span className="font-bold text-base tracking-tight">ContentFactory</span>
           </Link>
 
-          {/* Stats — centre, hidden below xl */}
-          <div className="hidden xl:flex items-center gap-3 flex-1 justify-center">
-            {[
-              { label: "Total Generated", value: stats?.totalBundles ?? "—", icon: FileText },
-              { label: "Topics This Week", value: stats?.topicsThisWeek ?? "—", icon: Clock },
-              { label: "Avg Hashtags", value: stats?.avgHashtags ?? "—", icon: Share2 },
-            ].map(s => (
-              <div key={s.label} className="flex items-center gap-2.5 bg-muted/50 px-3 py-1.5 rounded-md">
-                <s.icon className="w-3.5 h-3.5 text-primary/60" />
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{s.label}</div>
-                  <div className="font-mono text-xs font-bold text-foreground">{s.value}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+          {/* Spacer */}
+          <div className="flex-1" />
 
           {/* User menu */}
           <div className="flex items-center gap-2 shrink-0">

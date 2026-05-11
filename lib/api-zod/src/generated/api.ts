@@ -21,6 +21,8 @@ export const HealthCheckResponse = zod.object({
  */
 export const generateContentBodyTopicMin = 3;
 
+export const generateContentBodyAiEngineDefault = `openai`;
+
 export const GenerateContentBody = zod.object({
   topic: zod
     .string()
@@ -30,6 +32,10 @@ export const GenerateContentBody = zod.object({
     .string()
     .nullish()
     .describe("Optional clinic name for the CTA"),
+  aiEngine: zod
+    .enum(["openai", "gemini", "perplexity"])
+    .default(generateContentBodyAiEngineDefault)
+    .describe("AI engine to use for content generation"),
 });
 
 export const GenerateContentResponse = zod.object({

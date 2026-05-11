@@ -358,6 +358,11 @@ components:
         clinicName:
           type: ["string", "null"]
           description: Optional clinic name for the CTA
+        aiEngine:
+          type: string
+          enum: [openai, gemini, perplexity]
+          default: openai
+          description: AI engine to use for content generation
 
     VideoScript:
       type: object

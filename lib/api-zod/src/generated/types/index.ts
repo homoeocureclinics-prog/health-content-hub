@@ -11,6 +11,7 @@ export * from "./captionTone";
 export * from "./contentBundle";
 export * from "./contentBundleSummary";
 export * from "./contentGenerateInput";
+export * from "./contentGenerateInputAiEngine";
 export * from "./contentStats";
 export * from "./errorResponse";
 export * from "./healthStatus";

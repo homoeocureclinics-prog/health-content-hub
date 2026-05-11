@@ -5,6 +5,7 @@
  * Medical Social Media Content Factory API
  * OpenAPI spec version: 0.1.0
  */
+import type { ContentGenerateInputAiEngine } from "./contentGenerateInputAiEngine";
 
 export interface ContentGenerateInput {
   /**
@@ -17,4 +18,6 @@ export interface ContentGenerateInput {
    * @nullable
    */
   clinicName?: string | null;
+  /** AI engine to use for content generation */
+  aiEngine?: ContentGenerateInputAiEngine;
 }

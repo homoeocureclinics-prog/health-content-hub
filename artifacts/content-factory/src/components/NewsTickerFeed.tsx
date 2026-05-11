@@ -267,7 +267,7 @@ export default function NewsTickerFeed() {
     if (!el) return;
 
     let lastTime = 0;
-    const SPEED = 0.4; // px per ms
+    const SPEED = 0.055; // px per ms — comfortable reading pace
 
     function step(ts: number) {
       if (!el) return;
@@ -300,26 +300,15 @@ export default function NewsTickerFeed() {
   return (
     <div className="w-full">
       {/* Header bar */}
-      <div className="flex items-center justify-between px-4 sm:px-6 mb-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
-            </span>
-            <span className="text-xs font-bold uppercase tracking-widest text-foreground">Live Healthcare Updates</span>
+      <div className="flex items-center gap-3 px-4 sm:px-6 mb-3">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
           </span>
-          <span className="text-xs text-muted-foreground">· India & Global</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] text-muted-foreground">{isPaused ? "Paused" : "Auto-scrolling"}</span>
-          <button
-            onClick={() => setIsPaused(p => !p)}
-            className="text-[10px] font-medium px-2 py-0.5 rounded border border-border hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-          >
-            {isPaused ? "Resume" : "Pause"}
-          </button>
-        </div>
+          <span className="text-xs font-bold uppercase tracking-widest text-foreground">Live Healthcare Updates</span>
+        </span>
+        <span className="text-xs text-muted-foreground">· India &amp; Global · Hover any card to pause · Click to read more</span>
       </div>
 
       {/* Scrolling cards track */}

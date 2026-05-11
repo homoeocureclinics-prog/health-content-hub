@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -6,7 +6,6 @@ import { z } from "zod";
 import { Sparkles, ArrowRight, Newspaper } from "lucide-react";
 import {
   useGenerateContent,
-  useGetContentStats,
   getGetContentStatsQueryKey,
   getListContentHistoryQueryKey,
 } from "@workspace/api-client-react";
@@ -17,6 +16,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import NewsTickerFeed from "@/components/NewsTickerFeed";
+
+type AiEngine = "openai" | "gemini" | "perplexity";
+
+const ENGINE_OPTIONS: { id: AiEngine; label: string; description: string; color: string }[] = [
+  {
+    id: "openai",
+    label: "GPT-5.4",
+    description: "OpenAI",
+    color: "border-emerald-500 bg-emerald-50 text-emerald-700",
+  },
+  {
+    id: "gemini",
+    label: "Gemini Flash",
+    description: "Google",
+    color: "border-blue-500 bg-blue-50 text-blue-700",
+  },
+  {
+    id: "perplexity",
+    label: "Sonar Pro",
+    description: "Perplexity",
+    color: "border-violet-500 bg-violet-50 text-violet-700",
+  },
+];
 
 const formSchema = z.object({
   topic: z.string().min(3, "Topic must be at least 3 characters").max(100),
@@ -30,6 +52,7 @@ export default function Home() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const generateContent = useGenerateContent();
+  const [selectedEngine, setSelectedEngine] = useState<AiEngine>("openai");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -38,10 +61,16 @@ export default function Home() {
 
   const onSubmit = (values: FormValues) => {
     generateContent.mutate(
-      { data: { topic: values.topic, clinicName: values.clinicName || null } },
+      {
+        data: {
+          topic: values.topic,
+          clinicName: values.clinicName || null,
+          aiEngine: selectedEngine,
+        },
+      },
       {
         onSuccess: (data) => {
-          toast({ title: "Content generated successfully", description: "Your social media bundle is ready." });
+          toast({ title: "Content generated successfully", description: `Bundle created using ${selectedEngine === "openai" ? "GPT-5.4" : selectedEngine === "gemini" ? "Gemini Flash" : "Perplexity Sonar Pro"}.` });
           queryClient.invalidateQueries({ queryKey: getListContentHistoryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetContentStatsQueryKey() });
           setLocation(`/bundle/${data.id}`);
@@ -123,6 +152,32 @@ export default function Home() {
                       </FormItem>
                     )}
                   />
+
+                  {/* AI Engine Selector */}
+                  <div>
+                    <p className="text-base font-medium mb-3">AI Engine</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      {ENGINE_OPTIONS.map((engine) => {
+                        const isSelected = selectedEngine === engine.id;
+                        return (
+                          <button
+                            key={engine.id}
+                            type="button"
+                            onClick={() => setSelectedEngine(engine.id)}
+                            className={[
+                              "flex flex-col items-center gap-1 rounded-lg border-2 px-3 py-3 transition-all text-center cursor-pointer",
+                              isSelected
+                                ? engine.color + " shadow-sm ring-2 ring-offset-1 " + engine.color.replace("bg-", "ring-").replace(/\s.*/, "").replace("border-", "ring-")
+                                : "border-border bg-background text-muted-foreground hover:border-muted-foreground hover:bg-muted/40",
+                            ].join(" ")}
+                          >
+                            <span className="text-sm font-bold leading-tight">{engine.label}</span>
+                            <span className="text-[11px] opacity-80">{engine.description}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   <div className="pt-2">
                     <Button
