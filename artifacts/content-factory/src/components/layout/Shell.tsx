@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useUser, useClerk } from "@clerk/react";
 import {
   Activity, LayoutDashboard, CalendarDays, Bell, Calendar,
-  Menu, LogOut, ChevronDown, User
+  Menu, LogOut, User
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,6 @@ function UserMenu() {
             <AvatarFallback className="text-xs bg-primary text-primary-foreground font-semibold">{initials}</AvatarFallback>
           </Avatar>
           <span className="max-w-[120px] truncate text-foreground hidden sm:block">{displayName}</span>
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

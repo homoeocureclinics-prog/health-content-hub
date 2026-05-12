@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Sparkles, ArrowRight, Newspaper } from "lucide-react";
+import { Sparkles, ArrowRight, Radio, Share2 } from "lucide-react";
 import {
   useGenerateContent,
   getGetContentStatsQueryKey,
@@ -16,8 +16,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import NewsTickerFeed from "@/components/NewsTickerFeed";
+import SocialConnectPanel from "@/components/SocialConnectPanel";
 
 type AiEngine = "openai" | "gemini" | "perplexity";
+type UpperTab = "social" | "live";
 
 const ENGINE_OPTIONS: { id: AiEngine; label: string; description: string; color: string }[] = [
   {
@@ -53,6 +55,7 @@ export default function Home() {
   const queryClient = useQueryClient();
   const generateContent = useGenerateContent();
   const [selectedEngine, setSelectedEngine] = useState<AiEngine>("openai");
+  const [upperTab, setUpperTab] = useState<UpperTab>("social");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -70,13 +73,20 @@ export default function Home() {
       },
       {
         onSuccess: (data) => {
-          toast({ title: "Content generated successfully", description: `Bundle created using ${selectedEngine === "openai" ? "GPT-5.4" : selectedEngine === "gemini" ? "Gemini Flash" : "Perplexity Sonar Pro"}.` });
+          toast({
+            title: "Content generated successfully",
+            description: `Bundle created using ${selectedEngine === "openai" ? "GPT-5.4" : selectedEngine === "gemini" ? "Gemini Flash" : "Perplexity Sonar Pro"}.`,
+          });
           queryClient.invalidateQueries({ queryKey: getListContentHistoryQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetContentStatsQueryKey() });
           setLocation(`/bundle/${data.id}`);
         },
         onError: (error) => {
-          toast({ title: "Generation failed", description: error.message || "An unexpected error occurred.", variant: "destructive" });
+          toast({
+            title: "Generation failed",
+            description: error.message || "An unexpected error occurred.",
+            variant: "destructive",
+          });
         },
       }
     );
@@ -85,15 +95,57 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-[calc(100dvh-113px)]">
 
-      {/* ── UPPER HALF: Live News / Healthcare Updates ── */}
-      <section className="border-b border-border/60 bg-gradient-to-b from-slate-50 to-background py-5">
-        <div className="container max-w-7xl mx-auto">
-          <div className="flex items-center gap-2 px-4 sm:px-6 mb-4">
-            <Newspaper className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-bold uppercase tracking-widest text-foreground">Healthcare Updates</h2>
-            <span className="text-xs text-muted-foreground ml-1">· India & Global · Click any card for full details</span>
+      {/* ── UPPER SECTION: Tabbed — Social Connect | Live Updates ── */}
+      <section className="border-b border-border/60 bg-gradient-to-b from-slate-50 to-background">
+        {/* Tab bar */}
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center gap-0 border-b border-border/40">
+            <button
+              onClick={() => setUpperTab("social")}
+              className={[
+                "relative flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px",
+                upperTab === "social"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
+              ].join(" ")}
+            >
+              <Share2 className="w-4 h-4" />
+              Social Media
+            </button>
+
+            <button
+              onClick={() => setUpperTab("live")}
+              className={[
+                "relative flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px",
+                upperTab === "live"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
+              ].join(" ")}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Radio className="w-4 h-4" />
+                Live Updates
+              </span>
+              <span className="ml-1 rounded-full bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 leading-none tracking-wide uppercase">
+                Live
+              </span>
+            </button>
           </div>
-          <NewsTickerFeed />
+        </div>
+
+        {/* Tab content */}
+        <div className="container max-w-7xl mx-auto">
+          {upperTab === "social" ? (
+            <SocialConnectPanel />
+          ) : (
+            <div className="py-5">
+              <NewsTickerFeed />
+            </div>
+          )}
         </div>
       </section>
 
@@ -167,7 +219,7 @@ export default function Home() {
                             className={[
                               "flex flex-col items-center gap-1 rounded-lg border-2 px-3 py-3 transition-all text-center cursor-pointer",
                               isSelected
-                                ? engine.color + " shadow-sm ring-2 ring-offset-1 " + engine.color.replace("bg-", "ring-").replace(/\s.*/, "").replace("border-", "ring-")
+                                ? engine.color + " shadow-sm"
                                 : "border-border bg-background text-muted-foreground hover:border-muted-foreground hover:bg-muted/40",
                             ].join(" ")}
                           >
